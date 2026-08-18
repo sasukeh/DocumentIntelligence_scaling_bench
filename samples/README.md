@@ -1,19 +1,20 @@
 # Sample Documents
 
-このディレクトリにはテスト用のサンプルドキュメントを配置します。
+This directory is for placing sample documents for testing.
 
-## 使用方法
+## Usage
 
-1. テスト用のPDFファイルを `sample.pdf` として配置
-2. または、load_test.py はオンラインのサンプルドキュメントを自動的に使用します
+1. Place a test PDF file as `sample.pdf`
+2. Alternatively, load_test.py will automatically use an online sample document
 
-## オンラインサンプル
+## Online Sample
 
-ローカルファイルがない場合、以下のMicrosoft公式サンプルが使用されます：
+If no local file is present, the following Microsoft official sample is used:
 
 - Layout sample: https://raw.githubusercontent.com/Azure-Samples/cognitive-services-REST-api-samples/master/curl/form-recognizer/sample-layout.pdf
 
-## 注意事項
+## Notes
 
-- 大量のリクエストを送信する場合、小さなファイルサイズのPDF（1MB以下）を推奨します
-- 実際の契約書などの機密情報を含むドキュメントは使用しないでください
+- When sending a large number of requests, small file sizes (under 1MB) are recommended
+- Do not use documents containing confidential information such as actual contracts
+- The online sample is a simple single-page PDF suitable for load testing

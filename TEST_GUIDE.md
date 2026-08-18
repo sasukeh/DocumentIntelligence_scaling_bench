@@ -1,93 +1,105 @@
-# Document Intelligence オートスケール検証 - テスト実行ガイド
+# Document Intelligence Autoscale Verification - Test Execution Guide
 
-## クイックスタート
+## Quick Start
 
-### 1. 環境のセットアップ
+### 1. Environment Setup
 
 ```bash
-# リポジトリに移動
+# Navigate to repository
 cd di_eval_p
 
-# 仮想環境を作成
+# Create virtual environment
 python -m venv .venv
 
-# 仮想環境をアクティベート
+# Activate virtual environment
 source .venv/bin/activate  # macOS/Linux
 # .venv\Scripts\activate  # Windows
 
-# 依存関係をインストール
+# Install dependencies
 pip install -r requirements.txt
 ```
 
-### 2. 環境変数の設定
+### 2. Configure Environment Variables
 
 ```bash
-# .env ファイルを作成
+# Create .env file
 cp .env.example .env
 
-# .env ファイルを編集
-# DI_ENDPOINT と DI_KEY を設定
+# Edit .env file
+# Set DI_ENDPOINT and DI_KEY
 ```
 
-Azure Portal から取得する情報：
-- **DI_ENDPOINT**: Document Intelligence リソースの「エンドポイント」
-- **DI_KEY**: Document Intelligence リソースの「キー」
+Information to obtain from Azure Portal:
+- **DI_ENDPOINT**: Document Intelligence resource "Endpoint"
+- **DI_KEY**: Document Intelligence resource "Key"
 
-### 3. 接続テスト
+### 3. Connection Test
 
 ```bash
-# 接続確認
+# Verify connection
 python quick_test.py
 
-# レートリミットの動作確認
+# Test rate limiting behavior
 python quick_test.py --rate-limit
 ```
 
 ---
 
-## テストシナリオ
+## Test Scenarios
 
-### シナリオ1: ベースライン測定（推奨：最初に実行）
+### Scenario 1: Baseline Measurement (Recommended: Run First)
 
-デフォルトの15TPS以下で正常に動作することを確認：
+Verify normal operation below the default 15 TPS limit:
 
 ```bash
 python load_test.py --tps 10 --duration 30 --warmup 0
 ```
 
-期待結果：
-- 成功率: 100% に近い
-- 429エラー: ほぼ 0
+Expected Results:
+- Success rate: Close to 100%
+- 429 errors: Nearly 0
 
-### シナリオ2: オートスケール検証（15TPSを超える負荷）
+### Scenario 2: Autoscale Verification (Load Exceeding 15 TPS)
 
-15TPSを超える負荷をかけて、オートスケールが動作するか確認：
+Apply load exceeding 15 TPS to verify autoscaling behavior:
 
 ```bash
 python load_test.py --tps 30 --duration 180 --warmup 60
 ```
 
-期待結果：
-- 最初の1-2分: 429エラーが発生
-- その後: スケールアップにより429エラーが減少
-- 最終的: 30TPS近くまで安定
+Expected Results:
+- First 1-2 minutes: 429 errors occur
+- After: 429 errors decrease as scaling completes
+- Finally: Stabilizes near 30 TPS
 
-### シナリオ3: 60TPS負荷テスト（お客様の目標）
+### Scenario 3: 60 TPS Load Test (Customer Target)
 
-60TPSの負荷でオートスケールが追従できるか確認：
+Verify if autoscaling can handle 60 TPS load:
 
 ```bash
 python load_test.py --tps 60 --duration 300 --warmup 120
 ```
 
-期待結果：
-- ウォームアップ中: 徐々にTPSが増加
-- 本番テスト: 60TPS付近まで到達
-- スケールアップには最大5分かかる可能性あり
+Expected Results:
+- During warmup: TPS gradually increases
+- Main test: Reaches approximately 60 TPS
+- Note: Full scale-up may take up to 5 minutes
 
-### シナリオ4: 長時間テスト
+### Scenario 4: High-Performance Test (200+ TPS)
 
-オートスケールが完全に安定するまでの時間を測定：
+For testing high TPS scenarios, use the autoscale_test.py script:
+
+```bash
+# Target 300 TPS for 5 minutes
+python autoscale_test.py --tps 300 --duration 300
+
+# Higher load test
+python autoscale_test.py --tps 500 --duration 600
+```
+
+### Scenario 5: Long Duration Test
+
+Measure time for autoscale to fully stabilize:
 
 ```bash
 python load_test.py --tps 60 --duration 600 --warmup 180
@@ -95,86 +107,86 @@ python load_test.py --tps 60 --duration 600 --warmup 180
 
 ---
 
-## 結果の分析
+## Analyzing Results
 
-### テスト結果の確認
+### Check Test Results
 
 ```bash
-# 結果ファイルを分析
+# Analyze results file
 python analyze_results.py results/load_test_results_YYYYMMDD_HHMMSS.json
 
-# グラフも生成
+# Generate graph as well
 python analyze_results.py results/load_test_results_YYYYMMDD_HHMMSS.json --graph
 ```
 
-### 確認ポイント
+### Key Points to Check
 
-1. **Target TPS achieved**: 目標TPSに達したか
-2. **429 Rate Limited**: 429エラーの数と割合
-3. **TPS Over Time**: 時間経過に伴うTPSの推移
-4. **Scaling Phases**: スケーリングのフェーズ検出
+1. **Target TPS achieved**: Was the target TPS reached?
+2. **429 Rate Limited**: Number and percentage of 429 errors
+3. **TPS Over Time**: TPS trends over time
+4. **Scaling Phases**: Detection of scaling phases
 
 ---
 
-## トラブルシューティング
+## Troubleshooting
 
-### 問題: 429エラーが多すぎる
+### Problem: Too Many 429 Errors
 
-**原因**: オートスケールが追いついていない
+**Cause**: Autoscaling not keeping up with demand
 
-**対策**:
-1. ウォームアップ時間を長くする: `--warmup 180`
-2. 目標TPSを下げる: `--tps 40`
-3. 段階的に負荷を増やす（複数回のテスト実行）
+**Solutions**:
+1. Increase warmup time: `--warmup 180`
+2. Lower target TPS: `--tps 40`
+3. Gradually increase load (multiple test runs)
 
-### 問題: オートスケールが検出されない
+### Problem: Autoscaling Not Detected
 
-**確認事項**:
-1. Azure Portal でオートスケールが有効になっているか
-2. 負荷が15TPSを超えているか
-3. Standard (S0) プランを使用しているか
+**Check**:
+1. Verify autoscaling is enabled in Azure Portal
+2. Confirm load exceeds 15 TPS
+3. Verify using Standard (S0) tier
 
-**Azure Portal での確認方法**:
-1. Document Intelligence リソースを開く
-2. 「監視」→「メトリック」を選択
-3. 「Transactions」メトリックを確認
+**How to verify in Azure Portal**:
+1. Open Document Intelligence resource
+2. Select "Monitoring" → "Metrics"
+3. Check "Transactions" metric
 
-### 問題: 接続エラー
+### Problem: Connection Errors
 
 **401 Unauthorized**:
-- API キーが正しいか確認
-- キーの有効期限が切れていないか確認
+- Verify API key is correct
+- Check if key has expired
 
 **404 Not Found**:
-- エンドポイントURLが正しいか確認
-- `/` で終わっているか確認
+- Verify endpoint URL is correct
+- Ensure URL ends with `/`
 
 **Timeout**:
-- ネットワーク接続を確認
-- Azure のリージョンが遠い場合は待ち時間を増やす
+- Check network connection
+- Increase wait time if Azure region is distant
 
 ---
 
-## Azure Portal での設定確認
+## Azure Portal Configuration
 
-### オートスケールの有効化
+### Enabling Autoscale
 
-1. Azure Portal にログイン
-2. Document Intelligence リソースを開く
-3. 「概要」ページの「機能」セクション
-4. 「Auto scaling」が「Enabled」になっているか確認
+1. Log in to Azure Portal
+2. Open Document Intelligence resource
+3. Check "Features" section on "Overview" page
+4. Verify "Auto scaling" is "Enabled"
 
-### 現在の制限値の確認
+### Checking Current Limits
 
-1. リソースの「監視」→「メトリック」
-2. 「TransactionsPerSecondLimit」メトリックを追加
-3. 現在の制限値を確認
+1. Go to resource's "Monitoring" → "Metrics"
+2. Add "TransactionsPerSecondLimit" metric
+3. Check current limit value
 
 ---
 
-## レポート例
+## Sample Report
 
-テスト後、以下のような情報を顧客に共有できます：
+After testing, you can share the following information with customers:
 
 ```
 ========================================
@@ -199,8 +211,16 @@ Autoscaling Behavior:
   - Peak TPS achieved: 59.8
 
 Conclusion:
-  オートスケール機能は正常に動作しています。
-  60TPS程度の負荷であれば、約3分のウォームアップ後に
-  安定して処理可能です。
+  Autoscaling feature is working correctly.
+  For loads around 60 TPS, stable processing is
+  possible after approximately 3 minutes of warmup.
 ========================================
 ```
+
+---
+
+## Additional Resources
+
+- [Document Intelligence Service Limits](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits)
+- [Autoscale Configuration](https://learn.microsoft.com/en-us/azure/ai-services/autoscale)
+- [Best Practices](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/service-limits#detailed-description-quota-adjustment-and-best-practices)
